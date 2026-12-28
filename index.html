@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Aeroplani di carta</title>
+<meta name="description" content="Lancia aeroplani di carta in casa con le mani, in realtà aumentata su Meta Quest 3.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23e9573f' d='M0 0h32v32H0z'/><path fill='%23fff' d='M3 15 29 5 20 27l-5-8z'/><path fill='%2312337a' d='m15 19 14-14-9 22z' opacity='.35'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--blue:#12337a;--sun:#ffd84d;--paper:#fffdf6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9573f;color:var(--paper);font:500 17px/1.4 "Familjen Grotesk",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body.ar{background:transparent}body.ar .ui{display:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.ui{position:fixed;left:0;right:0;pointer-events:none;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+.ui button{pointer-events:auto}
+header{top:0;padding-top:max(20px,env(safe-area-inset-top))!important}
+h1{margin:0;font-size:clamp(34px,6vw,60px);line-height:1;font-weight:700;letter-spacing:-.02em}
+p{margin:0}#info{margin-top:8px;min-height:1.4em;font-weight:600}
+footer{bottom:0;padding-top:70px!important;padding-bottom:max(18px,env(safe-area-inset-bottom))!important;background:linear-gradient(#12337a00,#12337ae6 62%)}
+#hint{text-align:center;font-weight:600;margin-bottom:12px;font-size:18px}
+button{font:inherit;color:var(--blue);background:var(--paper);border:0;border-radius:10px;min-height:48px;padding:6px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+#types{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#types button{text-align:left;line-height:1.2;padding:9px 12px}#types b{display:block}#types span{font-size:14px}
+#types button[aria-pressed=true]{background:var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#trim{min-width:8.4em;text-align:center}
+#ar{background:#e9573f;color:#fff;font-weight:700;font-size:21px;min-height:58px;padding:0 28px;margin-left:auto}
+[hidden]{display:none!important}#arn{flex:1 1 240px;text-align:right;font-size:15px}#arn:empty{display:none}
+@media(max-width:820px){#types{grid-template-columns:repeat(3,minmax(0,1fr))}#types span{display:none}#types button{text-align:center}#ar{margin:0;width:100%}#arn{text-align:left}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.min.js"}}</script>
+</head><body>
+<canvas id="c" aria-label="Soggiorno di prova: trascina l'aeroplano verso l'alto per lanciarlo"></canvas>
+<header class="ui"><h1>Aeroplani di carta</h1><p id="info" aria-live="polite"></p></header>
+<footer class="ui">
+ <p id="hint">Trascina l’aeroplano in su e lascialo andare.</p>
+ <div id="types" role="group" aria-label="Modello"></div>
+ <div class="row"><button id="td" aria-label="Alettoni più giù">Naso giù</button><span id="trim"></span><button id="tu" aria-label="Alettoni più su">Naso su</button><button id="cl">Raccogli</button><button id="ar" hidden>Entra in AR</button><p id="arn"></p></div>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body></html>
