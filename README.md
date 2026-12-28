@@ -1,8 +1,8 @@
-# Aeroplani di carta
+# Paperplane
 
 Aeroplani di carta in realtà aumentata per Meta Quest 3: si prendono con le dita, si lanciano con un gesto vero e volano nella stanza rispettando pareti e mobili.
 
-**[Apri il simulatore](https://mizioromano.github.io/aeroplani-di-carta/)** dal browser del Quest e premi «Entra in AR». Da telefono e computer c'è una stanza di prova.
+**[Apri il simulatore](https://mizioromano.github.io/paperplane/)** dal browser del Quest e premi «Entra in AR». Da telefono e computer c'è una stanza di prova.
 
 ## Come si usa sul Quest
 

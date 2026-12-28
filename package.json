@@ -1,1 +1,1 @@
-{ "name": "aeroplani-di-carta", "private": true, "type": "module", "scripts": { "test": "node test/volo.mjs" } }
+{ "name": "paperplane", "private": true, "type": "module", "scripts": { "test": "node test/volo.mjs" } }
