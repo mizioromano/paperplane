@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TYPES, build } from './planes.js';
+import { valid } from './pieghe.js';
 import { MODES } from './porte.js';
 import { Room } from './room.js';
 import { Hand } from './hands.js';
@@ -27,7 +28,7 @@ const app = {
     const w = room.ways; return `Stanza riconosciuta. ${w.count ? `Porte aperte: ${w.free} su ${w.count}.` : 'Nessuna porta segnata.'}${this.best ? ` Record ${it(this.best)} m.` : ''}`;
   }, scanAge: 0
 };
-const forms = store.get('forma', {}); for (const T of TYPES) if (forms[T.id]) try { build(T, forms[T.id]); } catch { build(T); } // misure scelte nella pagina di stampa
+const forms = store.get('forma', {}); for (const T of TYPES) if (valid(T.id, forms[T.id])) build(T, forms[T.id]); // misure scelte nella pagina di stampa
 room.setDoors(app.opt.doors);
 const shelf = new Shelf(scene, app), tag = new Tag(scene);
 let demo = buildDemo(room);

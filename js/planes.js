@@ -8,8 +8,8 @@ const D = Math.PI / 180;
 export const TYPES = [
   { id: 'freccia', note: 'Veloce e dritta', paper: 'quadretti', flap: 6, dihedral: 8 },
   { id: 'nakamura', note: 'Equilibrato, facile', paper: 'righe', flap: 2, dihedral: 8 },
-  { id: 'aliante', note: 'Muso pesante, regolare', paper: 'bianca', flap: 1, dihedral: 7 },
-  { id: 'rondine', note: 'Ali larghe e coda', paper: 'azzurra', flap: 0, dihedral: 9 },
+  { id: 'aliante', note: 'Lento, plana a lungo', paper: 'bianca', flap: 0, dihedral: 7 },
+  { id: 'rondine', note: 'Ali larghe e coda', paper: 'azzurra', flap: -3, dihedral: 9 },
   { id: 'acrobata', note: 'Lancialo forte: fa il giro', paper: 'gialla', flap: 6, dihedral: 6 },
   { id: 'anello', note: 'Un tubo che vola', paper: 'rosa', flap: 0, dihedral: 0 },
 ];

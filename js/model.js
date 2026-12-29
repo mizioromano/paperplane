@@ -43,6 +43,10 @@ export function shapeOf(T) {
       V.forEach((a, i) => { const b = V[(i + 1) % V.length]; if (!S.ring || Math.abs(a.w - b.w) < .01) line.push(a.x, a.y, a.z, b.x, b.y, b.z); });
     }
   });
+  if (S.clip) for (const [a, b] of [[0, 1], [.004, .75]]) { // graffetta sul muso
+    const x = .0045, y0 = -S.k + .002 + a * .3, y1 = y0 + .006 - a * .6, z0 = a * .5 - .001, z1 = .026 * b, R = [[y0, z0], [y1, z0], [y1, z1], [y0, z1]];
+    for (const s of [x, -x]) R.forEach((p, i) => { const q = R[(i + 1) % 4]; line.push(s - c.x, p[0] - c.y, p[1] - c.z, s - c.x, q[0] - c.y, q[1] - c.z); });
+  }
   if (S.ring) { const R = S.ring, L = S.L; for (const [x, z] of [[-R, 0], [R, 0], [R, L], [-R, 0], [R, L], [-R, L]]) sil.push(x - c.x, -c.y, z - c.z); }
   else for (const s of [1, -1]) for (const o of S.wings) for (const t of THREE.ShapeUtils.triangulateShape(o.map(p => new V2(...p)), [])) for (const i of t) sil.push(s * o[i][0] * cs - c.x, o[i][0] * sn - c.y, o[i][1] - c.z);
   const geo = (l, t) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(l, 3)); g.computeVertexNormals(); if (t) g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); return g; };

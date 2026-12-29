@@ -1,6 +1,8 @@
 // Motore di piegatura del «Generatore di aeroplani di carta»: piega un A4 strato per strato.
 // Da qui escono sia le linee da stampare sia la forma, il peso e il baricentro dell'aeroplano che vola.
 export const W = 210, H = 297, C = 105;
+// Foglio in orizzontale: stesso asse di mezzo (x = 105), 297 mm di larghezza e 210 di altezza
+export const WIDE = [C - 148.5, 0, C + 148.5, 210], frame = def => def.wide ? WIDE : [0, 0, W, H];
 const T = Math.tan(Math.PI / 8), I = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 export const ap = (M, p) => [M.a * p[0] + M.c * p[1] + M.e, M.b * p[0] + M.d * p[1] + M.f];
 const comp = (R, M) => ({ a: R.a * M.a + R.c * M.b, b: R.b * M.a + R.d * M.b, c: R.a * M.c + R.c * M.d, d: R.b * M.c + R.d * M.d, e: R.a * M.e + R.c * M.f + R.e, f: R.b * M.e + R.d * M.f + R.f });
@@ -23,8 +25,8 @@ const sideOf = F => (F.strip ? 372 - cen(F.poly)[1] : cen(F.poly)[0]) < C ? 'L' 
 export const okF = (F, fd) => (!fd.only || sideOf(F) === fd.only) && (!fd.onlyTag || F.tags.includes(fd.onlyTag));
 
 export function simulate(def) {
-  const bottom = def.cut || H; // la rondine usa la striscia in fondo al foglio come coda
-  let facets = [{ poly: [[0, 0], [W, 0], [W, bottom], [0, bottom]], M: I, flip: false, z: 0, tags: [] }];
+  const [fx0, , fx1, fh] = frame(def), bottom = def.cut || fh; // la rondine usa la striscia in fondo al foglio come coda
+  let facets = [{ poly: [[fx0, 0], [fx1, 0], [fx1, bottom], [fx0, bottom]], M: I, flip: false, z: 0, tags: [] }];
   const creases = [], states = [];
   def.steps.forEach((st, si) => {
     states.push(facets);
@@ -57,9 +59,9 @@ const S = {
   corners: n => ({ text: `Porta i due angoli in alto sulla linea centrale (linee ${n}).`, folds: [{ line: [[C, 0], [0, C]], move: [0, 0], dir: 'front' }, { line: [[C, 0], [W, C]], move: [W, 0], dir: 'front' }] }),
   half: (n, extra = '') => ({ flat: true, text: `Piega a metà all'indietro lungo la linea ${n} (a monte): le pieghe fatte restano all'esterno.${extra}`, folds: [{ line: V(C), move: [W, H / 2], dir: 'back' }] }),
   wings: (n, k) => ({ text: `Abbassa le ali, una per lato, lungo le linee ${n} a ${k} mm dal dorso (chiglia).`, folds: [{ line: V(C - k), move: [0, H / 2], dir: 'front', only: 'L' }, { line: V(C - k), move: [0, H / 2], dir: 'back', only: 'R' }] }),
-  winglets: (n, k, w) => { const x = 2 * (C - k) - w; return { text: `Piega all'insù le estremità delle ali lungo le linee ${n} (${w} mm): danno stabilità.`, folds: [{ line: V(x), move: [W, H / 2], dir: 'back', only: 'L' }, { line: V(x), move: [W, H / 2], dir: 'front', only: 'R' }] }; }
+  winglets: (n, k, w, hw = C) => { const x = C - 2 * k + hw - w; return { text: `Piega all'insù le estremità delle ali lungo le linee ${n} (${w} mm): danno stabilità.`, folds: [{ line: V(x), move: [W, H / 2], dir: 'back', only: 'L' }, { line: V(x), move: [W, H / 2], dir: 'front', only: 'R' }] }; }
 };
-const end = (s, p, wl) => { const n = s.length; s.push(S.half(n + 1), S.wings(n + 2, p.keel)); if (wl.on) s.push(S.winglets(n + 3, p.keel, wl.w)); return s; };
+const end = (s, p, wl, hw) => { const n = s.length; s.push(S.half(n + 1), S.wings(n + 2, p.keel)); if (wl.on) s.push(S.winglets(n + 3, p.keel, wl.w, hw)); return s; };
 const keel = def => ({ k: 'keel', label: 'Altezza fusoliera', min: 15, max: 40, def });
 
 export const MODELS = {
@@ -74,10 +76,12 @@ export const MODELS = {
         { text: 'Ripiega la punta in su sopra gli angoli (linea 5): è il «blocco» che li tiene fermi.', folds: [{ line: Hz(ly), move: [C, H], dir: 'front', onlyTag: 'tip' }] }];
       return { steps: end(s, p, wl) };
     } },
-  aliante: { name: 'Aliante', sub: 'Muso pesante, volo lungo e regolare', params: [{ k: 'top', label: 'Banda superiore', min: 35, max: 80, def: 55 }, keel(26)],
-    build: (p, wl) => { const a = p.top; return { steps: end([S.crease(),
-      { text: `Piega in giù il bordo superiore lungo la linea 2 (banda di ${a} mm).`, folds: [{ line: Hz(a), move: [C, 0], dir: 'front' }] },
-      { text: 'Porta i due angoli in alto sulla linea centrale (linee 3).', folds: [{ line: [[C, a], [0, a + C]], move: [0, a], dir: 'front' }, { line: [[C, a], [W, a + C]], move: [W, a], dir: 'front' }] }], p, wl) }; } },
+  aliante: { name: 'Aliante', sub: 'Largo e rettangolare, plana a lungo', wide: true, params: [{ k: 'roll', label: 'Banda da arrotolare', min: 18, max: 22, def: 21 }, { ...keel(16), max: 26 }],
+    build: (p, wl) => { const b = p.roll, L = WIDE[0], R = WIDE[2], y = 5 * b; return { wide: true, clip: .5, steps: end([
+      { ...S.crease(), text: 'Tieni il foglio in orizzontale. Piegalo a metà sulla linea 1 e riapri: serve solo a segnare il centro.' },
+      { text: `Piega in giù il bordo lungo in alto, sulla linea 2 (banda di ${b} mm).`, folds: [{ line: Hz(b), move: [C, 0], dir: 'front' }] },
+      ...[3, 4, 5, 6].map((n, i) => ({ text: n === 3 ? 'Arrotola ancora in giù la stessa banda, lungo la linea 3.' : n === 6 ? 'Ultima volta, lungo la linea 6. Schiaccia bene: è il peso che tiene giù il muso.' : `Arrotola ancora, lungo la linea ${n}.`, folds: [{ line: Hz(b * (i + 2)), move: [C, b * (i + 1)], dir: 'front' }] })),
+      { text: 'Piega in dentro i due angoli davanti (linee 7).', folds: [{ line: [[L + 58, y], [L, y + 38]], move: [L, y], dir: 'front' }, { line: [[R - 58, y], [R, y + 38]], move: [R, y], dir: 'front' }] }], p, wl, 148.5).concat({ clip: true, text: 'Infila una graffetta piccola (mezzo grammo) sul muso, sulla chiglia: senza, si impenna e perde quota.' }) }; } },
   rondine: { name: 'Rondine', sub: 'Ali larghe e coda, serve un taglio', cut: true, params: [{ ...keel(16), max: 24 }],
     build: (p, wl) => ({ cut: H - 60, steps: end([
       { text: 'Taglia il foglio lungo la linea nera: la striscia da 6 cm in fondo sarà la coda.', scissors: true }, 
@@ -97,9 +101,11 @@ export const MODELS = {
       ...[2, 3, 4, 5].map((n, i) => ({ text: n === 2 ? 'Piega in giù una banda di 26 mm lungo la linea 2.' : `Continua ad arrotolare la banda, linea ${n}.${n === 5 ? ' Schiaccia bene: è il bordo pesante, che vola davanti.' : ''}`, folds: [{ line: Hz(88 + 26 * (i + 1)), move: [C, 88 + 26 * i], dir: 'front' }] })),
       { text: 'Struscia il foglio sul bordo di un tavolo per ammorbidirlo, poi chiudilo ad anello con la banda all\'interno. Infila un\'estremità nell\'altra per 1 cm e ferma con il nastro.', roll: true }] }) },
 };
-export const defaults = id => ({ p: Object.fromEntries(MODELS[id].params.map(q => [q.k, q.def])), wl: { on: id === 'aliante', w: 12 } });
+export const defaults = id => ({ p: Object.fromEntries(MODELS[id].params.map(q => [q.k, q.def])), wl: { on: id === 'aliante', w: 14 } });
 
 // Dal foglio piegato alla forma in volo: contorni di ali e chiglia, strati, peso, baricentro e inerzia.
+// Misure salvate da una versione precedente del modello: si scartano se i parametri non sono più gli stessi
+export const valid = (id, f) => !!f?.p && !!f.wl && MODELS[id].params.length === Object.keys(f.p).length && MODELS[id].params.every(q => f.p[q.k] >= q.min && f.p[q.k] <= q.max);
 export function derive(id, { p, wl } = defaults(id), dihedral = 8) {
   const def = MODELS[id].build(p, wl), sim = simulate(def), flat = sim.states[def.ring ? sim.states.length - 1 : def.steps.findIndex(s => s.flat)];
   const F = flat.map(f => ({ q: f.poly.map(u => ap(f.M, u)), poly: f.poly, M: f.M, z: f.z, strip: f.strip })), y0 = Math.min(...F.flatMap(f => f.q.map(u => u[1])));
@@ -111,20 +117,20 @@ export function derive(id, { p, wl } = defaults(id), dihedral = 8) {
   const main = F.filter(f => !f.strip), strip = F.filter(f => f.strip), out = { id, mass: 0 }, k = def.ring ? 0 : p.keel, L = Math.max(...main.flatMap(f => f.q.map(u => u[1]))) - y0;
   out.y0 = y0; out.layers = F.map(f => ({ ...f, q: f.q.map(u => [u[0] - C, u[1] - y0]) }));
   // punti di massa ogni 4 mm
-  const pts = [], st = 4, dh = dihedral * Math.PI / 180, R = W - 10, semi = C - k, tip = wl.on ? wl.w : 0;
+  const pts = [], st = 4, dh = dihedral * Math.PI / 180, R = W - 10, HW = def.wide ? 148.5 : C, semi = HW - k, tip = wl.on ? wl.w : 0;
   const has = (q, x, y) => { let r = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) r = !r; return r; };
-  for (const f of out.layers) for (let x = -C + st / 2; x < C; x += st) for (let y = st / 2; y < 330; y += st) if (has(f.q, x, y)) {
+  for (const f of out.layers) for (let x = -HW + st / 2; x < HW; x += st) for (let y = st / 2; y < 330; y += st) if (has(f.q, x, y)) {
     const s = Math.abs(x), sg = Math.sign(x); let X, Y;
     if (def.ring) { const a = x / R * 2 * Math.PI, r = R / 2 / Math.PI; X = Math.sin(a) * r; Y = Math.cos(a) * r; }
     else if (s < k) { X = 0; Y = s - k; } else { const u = Math.min(s - k, semi - tip), up = Math.max(0, s - k - (semi - tip)); X = sg * u * Math.cos(dh); Y = u * Math.sin(dh) + up; }
     pts.push([X / 1000, Y / 1000, y / 1000]);
   }
-  const area0 = W * H, m = 80e-9 * area0 / 1; out.mass = m; const w = m / pts.length;
-  const c = [0, 1, 2].map(i => pts.reduce((a, q) => a + q[i], 0) / pts.length); c[0] = 0; if (def.ring) c[1] = 0; out.cg = c;
-  const I = [0, 0, 0]; for (const q of pts) { const a = q[0], b = q[1] - c[1], d = q[2] - c[2]; I[0] += w * (b * b + d * d); I[1] += w * (a * a + d * d); I[2] += w * (a * a + b * b); } out.inertia = I;
-  out.L = L / 1000;
+  const w = 80e-9 * W * H / pts.length; pts.forEach(q => q.push(w)); if (def.clip) pts.push([0, -k / 2000, .008, def.clip / 1000]);
+  const m = out.mass = pts.reduce((a, q) => a + q[3], 0), c = [0, 1, 2].map(i => pts.reduce((a, q) => a + q[i] * q[3], 0) / m); c[0] = 0; if (def.ring) c[1] = 0; out.cg = c;
+  const I = [0, 0, 0]; for (const q of pts) { const a = q[0], b = q[1] - c[1], d = q[2] - c[2]; I[0] += q[3] * (b * b + d * d); I[1] += q[3] * (a * a + d * d); I[2] += q[3] * (a * a + b * b); } out.inertia = I;
+  out.L = L / 1000; out.clip = def.clip;
   if (def.ring) { out.ring = R / 2 / Math.PI / 1000; out.span = 2 * out.ring; return out; }
-  out.k = k / 1000; out.tip = tip / 1000; out.wings = [outline(main, k, C - tip)]; out.keel = outline(F, 0, k);
+  out.k = k / 1000; out.tip = tip / 1000; out.wings = [outline(main, k, HW - tip)]; out.keel = outline(F, 0, k);
   if (strip.length) { const h = 30, a = L / 1000, b = (L + 0) / 1000, e = (Math.max(...strip[0].q.map(u => u[1])) - y0) / 1000; out.wings.push([[0, a], [(h - k) / 1000, b], [(h - k) / 1000, e], [0, e]]); out.L = e; }
   out.span = 2 * (semi - tip) / 1000; return out;
 }
