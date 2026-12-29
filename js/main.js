@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { TYPES } from './planes.js';
+import { TYPES, build } from './planes.js';
+import { MODES } from './porte.js';
 import { Room } from './room.js';
 import { Hand } from './hands.js';
 import { PaperPlane } from './plane.js';
@@ -19,17 +20,19 @@ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.sha
 
 const room = new Room(scene), hands = [new Hand(scene), new Hand(scene)], planes = [];
 const app = {
-  room, type: TYPES.find(t => t.id === store.get('type', 'nakamura')) || TYPES[1], opt: { assist: true, trail: true, trim: 0, ...store.get('opt', {}) }, last: '', best: store.get('best', 0), asked: 0,
+  room, type: TYPES.find(t => t.id === store.get('type', 'nakamura')) || TYPES[1], opt: { assist: true, trail: true, trim: 0, doors: 'auto', ...store.get('opt', {}) }, last: '', best: store.get('best', 0), asked: 0,
   message() { return this.last || 'Prendi un modello con pollice e indice, poi lancialo.'; },
   status() {
     if (!room.count) return this.scanAge > 3 ? 'Stanza non trovata: tocca Scansiona per rispettare i mobili.' : 'Cerco pareti e mobili…';
-    return `Stanza riconosciuta: ${room.count} superfici.${this.best ? ` Record ${it(this.best)} m.` : ''}`;
+    const w = room.ways; return `Stanza riconosciuta. ${w.count ? `Porte aperte: ${w.free} su ${w.count}.` : 'Nessuna porta segnata.'}${this.best ? ` Record ${it(this.best)} m.` : ''}`;
   }, scanAge: 0
 };
+const forms = store.get('forma', {}); for (const T of TYPES) if (forms[T.id]) try { build(T, forms[T.id]); } catch { build(T); } // misure scelte nella pagina di stampa
+room.setDoors(app.opt.doors);
 const shelf = new Shelf(scene, app), tag = new Tag(scene);
 let demo = buildDemo(room);
 const AR = () => renderer.xr.isPresenting;
-function setType(T) { app.type = T; store.set('type', T.id); shelf.draw(); chips(); }
+function setType(T) { app.type = T; $('pr').href = 'stampa.html#' + T.id; store.set('type', T.id); shelf.draw(); chips(); }
 function spawn(T) {
   const p = new PaperPlane(T, scene, !AR()); planes.push(p);
   while (planes.length > MAX) { const i = planes.findIndex(x => x.state === 'rest'); planes.splice(i < 0 ? 0 : i, 1)[0].dispose(); } return p;
@@ -44,10 +47,10 @@ const look = (dir, up = UP) => new Q().setFromRotationMatrix(new THREE.Matrix4()
 function level(q, k) { // riporta l'aeroplano verso l'orizzontale mantenendo la direzione
   const f = new V(0, 0, -1).applyQuaternion(q); f.y = 0; if (f.lengthSq() < .02) return q.clone(); return q.clone().slerp(look(f.normalize()), k);
 }
-const gripOffset = T => new V(0, T.ring ? -T.ring : -T.keel[2][0] * .55, .004);
+const gripOffset = T => new V(0, T.S.ring ? -T.S.ring : -T.S.k * .55 - T.cgPos.y, .004);
 
 // ---------- Realtà aumentata ----------
-let head = new V(0, 1.6, 0), fwd = new V(0, 0, -1), lastT = 0, quiet = 9;
+let head = new V(0, 1.6, 0), fwd = new V(0, 0, -1), lastT = 0, quiet = 9, depthTick = 0, doorKey = '';
 function grab(h, T, plane) {
   h.plane = plane || spawn(T); const p = h.plane; p.state = 'held'; if (p.trail) p.trail.visible = false;
   const f = h.pos.clone().sub(h.wrist); f.y = 0; const g = new V(fwd.x, 0, fwd.z).normalize(); f.normalize(); if (!(f.dot(g) > .5)) f.copy(g); else f.add(g).normalize();
@@ -70,13 +73,17 @@ function action(id) {
   if (id === 'clear') { clearAll(); app.last = ''; sound.rustle(); } if (id === 'assist') o.assist = !o.assist; if (id === 'trail') o.trail = !o.trail;
   if (id === 'up') o.trim = Math.min(8, o.trim + 1); if (id === 'down') o.trim = Math.max(-8, o.trim - 1);
   if (id === 'room') { if (room.count) room.toggleShow(); else renderer.xr.getSession()?.initiateRoomCapture?.().catch(() => { app.last = 'Per scansionare: Impostazioni del Quest, Spazio fisico.'; shelf.draw(); }); }
+  if (id === 'doors') { o.doors = MODES[(MODES.indexOf(o.doors) + 1) % 3]; room.setDoors(o.doors); }
+  if (id === 'print' && app.leaving) { const url = 'stampa.html#' + app.type.id, S = renderer.xr.getSession(); S.addEventListener('end', () => location.href = url); S.end(); return; }
+  app.leaving = id === 'print'; if (app.leaving) app.last = `Tocca ancora per uscire dall'AR e aprire il foglio: ${app.type.name}.`;
   store.set('opt', o); shelf.draw(); controls();
 }
 function xrFrame(t, frame, dt) {
   const ref = renderer.xr.getReferenceSpace(), viewer = frame.getViewerPose(ref), srcs = [...frame.session.inputSources]; if (!viewer) return;
   head.copy(viewer.transform.position); fwd.set(0, 0, -1).applyQuaternion(new Q().copy(viewer.transform.orientation));
   const n0 = room.count; room.updateXR(frame, ref); app.scanAge += dt; if (room.count !== n0 || app.scanAge > 3 && app.scanAge - dt <= 3) shelf.draw();
-  if (planes.some(p => p.state === 'fly')) room.updateDepth(frame, viewer); else room.live = null;
+  if (planes.some(p => p.state === 'fly') || ++depthTick % 4 === 0) room.updateDepth(frame, viewer); else room.live = null;
+  room.updateDoors(dt, head); const dk = room.ways.count + '/' + room.ways.free; if (dk !== doorKey) { doorKey = dk; shelf.draw(); }
   ['left', 'right'].forEach((side, i) => {
     const h = hands[i], src = srcs.find(s => s.handedness === side && (s.hand || s.gripSpace)); h.update(src, frame, ref, t, dt);
     if (h.plane) { if (h.ended) throwPlane(h); else if (h.tracked) moveHeld(h); }
@@ -137,7 +144,7 @@ async function enter() {
   let s; $('arn').textContent = '';
   try { s = await navigator.xr.requestSession('immersive-ar', { ...base, optionalFeatures: [...base.optionalFeatures, 'depth-sensing'], depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha', 'unsigned-short', 'float32'] } }); }
   catch (e) { if (e.name === 'NotAllowedError') { $('arn').textContent = 'Il visore non ha dato il permesso. Riprova e scegli Consenti.'; return; } try { s = await navigator.xr.requestSession('immersive-ar', base); } catch (f) { $('arn').textContent = 'La realtà aumentata non è partita: ' + f.message; return; } }
-  clearAll(); scene.remove(demo); room.clear(); renderer.shadowMap.enabled = false; app.scanAge = 0; app.last = ''; quiet = 9; shelf.at = null; shelf.level = 0; shelf.want = false; shelf.draw(); document.body.classList.add('ar');
+  clearAll(); scene.remove(demo); room.clear(); renderer.shadowMap.enabled = false; app.scanAge = 0; app.last = ''; app.leaving = false; quiet = 9; shelf.at = null; shelf.level = 0; shelf.want = false; shelf.draw(); document.body.classList.add('ar');
   s.addEventListener('end', () => { clearAll(); room.clear(); for (const h of hands) { h.occ.visible = false; h.pinch = false; h.hist.length = 0; } shelf.g.visible = false; tag.s.visible = false; tag.life = 0; renderer.shadowMap.enabled = true; demo = buildDemo(room); document.body.classList.remove('ar'); size(); });
   await renderer.xr.setSession(s);
 }
@@ -147,7 +154,7 @@ $('ar').onclick = enter;
   $('ar').hidden = !ok; $('arn').textContent = ok ? '' : 'Per la realtà aumentata apri questa pagina nel browser del Quest 3. Qui puoi provare i lanci.';
 })();
 function size() { if (AR()) return; camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < .8 ? 72 : 58; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight, false); holdY = 1.13 - $('hint').parentElement.querySelector('#types').getBoundingClientRect().top / innerHeight * 2 + .08; }
-addEventListener('resize', size); chips(); controls(); size(); document.fonts?.ready.then(() => { shelf.draw(); size(); });
+addEventListener('resize', size); setType(app.type); controls(); size(); document.fonts?.ready.then(() => { shelf.draw(); size(); });
 $('info').textContent = app.best ? `Record: ${it(app.best)} m` : '';
 
 function tick(ms, frame) {

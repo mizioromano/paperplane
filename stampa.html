@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Paperplane: foglio da stampare</title>
+<meta name="description" content="Stampa su un A4 gli stessi aeroplani di carta che voli in Paperplane, con le pieghe numerate e le istruzioni.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--blue:#12337a;--sun:#ffd84d;--paper:#fffdf6;--red:#e9573f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--paper);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1{margin:0;font-size:clamp(34px,5vw,54px);line-height:1;letter-spacing:-.02em}h2{margin:0;font-size:19px}p{margin:0}
+.top{padding:max(20px,env(safe-area-inset-top)) clamp(16px,3vw,36px) 18px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top p{margin-top:8px;max-width:58ch}
+button,select,input,.a{font:inherit}
+button,.a{color:var(--blue);background:var(--paper);border:0;border-radius:10px;min-height:46px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#models{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:0 clamp(16px,3vw,36px)}
+#models button{display:block;text-align:left;line-height:1.2;padding:10px 12px}#models span{display:block;font-size:14px}
+button[aria-pressed=true]{background:var(--sun)!important}
+main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;padding:20px clamp(16px,3vw,36px) 48px;margin-top:18px;background:var(--blue);min-height:70vh;align-items:start}
+aside{display:grid;gap:22px}section{display:grid;gap:10px}
+label{display:grid;gap:2px}.chk{display:flex;gap:10px;align-items:center;min-height:36px}.chk input{width:22px;height:22px;accent-color:var(--sun)}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--sun)}select,input[type=text]{width:100%;min-height:46px;padding:8px 12px;border:0;border-radius:10px;background:var(--paper);color:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}input[type=color]{height:46px;border:0;border-radius:10px;padding:4px;background:var(--paper)}
+#go{background:var(--red);color:#fff;font-weight:700;font-size:21px;min-height:58px}
+.view{display:grid;gap:26px}#sheets{display:flex;flex-wrap:wrap;gap:20px}
+.paper{background:#fff;width:min(100%,540px);aspect-ratio:210/297}.paper svg{display:block;width:100%;height:100%}.two .paper{width:min(100%,400px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.legend svg{margin-right:8px;background:#fff;border-radius:3px;padding:3px;vertical-align:-3px}
+#steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.step{background:var(--paper);color:var(--blue);border-radius:12px;padding:12px;font-size:15px}.step div{height:210px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}.step svg{max-width:100%;max-height:100%}.step b{color:var(--red);font-size:19px;margin-right:4px}
+#print{display:none}[hidden]{display:none!important}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#models{grid-template-columns:repeat(3,minmax(0,1fr))}#models span{display:none}#models button{text-align:center}.view{order:-1}}
+@page{size:A4 portrait;margin:0}
+@media print{html,body{background:#fff}body>*:not(#print){display:none!important}#print{display:block;color:#111;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:210mm;height:296.8mm;overflow:hidden;break-after:page}.pg:last-child{break-after:auto}.pg>svg{display:block;width:210mm;height:297mm}.ins{padding:12mm}.ins h1{font-size:20pt;margin:0 0 2mm}.ins>p{font-size:9pt;margin:0 0 5mm}.g{display:grid;gap:4mm}.g .step{border:.3mm solid #ccc;padding:3mm;font-size:8.5pt;color:#111;background:#fff;break-inside:avoid}.g .step div{height:44mm;margin-bottom:2mm}.g .step b{font-size:11pt}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.min.js"}}</script>
+</head><body>
+<header class="top"><div><h1>Stampa e fai volare</h1><p>Gli stessi aeroplani del simulatore, su un foglio A4 con le pieghe numerate. Cambia la forma qui e cambia anche il volo.</p></div><a class="a" id="fly" href="index.html">Provalo nel simulatore</a></header>
+<div id="models" role="group" aria-label="Modello"></div>
+<main>
+ <aside>
+  <button id="go">Stampa il foglio</button>
+  <section><h2>Forma</h2><div id="params" style="display:grid;gap:8px"></div>
+   <label class="chk" id="wlb"><input type="checkbox" id="wl"> Alette alle estremità</label><label id="wlr"><span>Altezza alette <b id="wlv"></b></span><input type="range" id="wlw" min="8" max="22"></label>
+   <p id="data"></p><button id="reset">Misure di partenza</button></section>
+  <section><h2>Decorazione</h2><select id="pat" aria-label="Motivo"><option value="none">Nessuna</option><option value="racing">Racing, strisce e scacchi</option><option value="stripes">Strisce diagonali</option><option value="camo">Mimetico</option><option value="stars">Stelle</option><option value="dots">Pois</option><option value="checker">Scacchiera</option></select>
+   <div class="row"><input type="color" id="c1" aria-label="Colore 1"><input type="color" id="c2" aria-label="Colore 2"><button id="seed">Rimescola</button></div>
+   <label><span>Intensità <b id="opv"></b></span><input type="range" id="op" min="15" max="100"></label>
+   <input type="text" id="name" maxlength="16" placeholder="Nome sulle ali, es. Falco 1" aria-label="Nome sulle ali">
+   <label class="chk"><input type="checkbox" id="back"> Decorazione sul retro del foglio</label></section>
+  <section><h2>Foglio</h2><label class="chk"><input type="checkbox" id="nums"> Numeri sulle linee</label><label class="chk"><input type="checkbox" id="soft"> Linee più chiare</label><label class="chk"><input type="checkbox" id="instr"> Aggiungi la pagina di istruzioni</label><button id="svg">Scarica il foglio (SVG)</button></section>
+ </aside>
+ <div class="view">
+  <div class="legend"><span><svg width="50" height="12"><path d="M0 6H50" stroke="#1f6feb" stroke-width="2.4" stroke-dasharray="7 4"/></svg>a valle: la carta viene verso di te</span><span><svg width="50" height="12"><path d="M0 6H50" stroke="#d1242f" stroke-width="2.4" stroke-dasharray="10 3 2 3"/></svg>a monte: la carta va dietro</span></div>
+  <div id="sheets"></div>
+  <p>Stampa a dimensione reale (100%), senza «adatta alla pagina». Alcune linee passano su strati già piegati: è normale, segui i numeri.<span id="bk"> Per la decorazione sul retro stampa fronte-retro, girando sul lato lungo.</span></p>
+  <h2>Come si piega</h2><div id="steps"></div>
+ </div>
+</main>
+<div id="print"></div>
+<script type="module" src="js/stampa.js"></script>
+</body></html>

@@ -36,13 +36,13 @@ export function coeff(s, ar, flap, cd0, ge = 1) {
   const slope = 2 * Math.PI * ar / (2 + Math.sqrt(4 + ar * ar));
   const low = Math.min(1, Math.max(0, (1.7 - ar) / 1.1));
   const att = 1 / (1 + Math.exp((al - (.245 + .3 * low) - .5 * Math.max(0, flap * Math.sign(s))) / .06));
-  const linear = slope * s * c + low * 2.4 * s * Math.abs(s) * c;
+  const vortex = low * 2.4 * s * Math.abs(s) * c, linear = slope * s * c + vortex;
   const cl = att * linear + (1 - att) * 1.5 * s * c;
   const clf = -att * slope * .55 * flap * c;               // lembo piegato in su: meno portanza, dietro
   const tot = att * linear + clf;
   // i bordi vivi della carta recuperano solo in parte la spinta del bordo d'attacco
   const ind = .5 * tot * tot / (Math.PI * ar * .85) + .5 * Math.abs(att * linear * s) + .35 * Math.abs(clf * flap);
-  return { cl, clf, cd: cd0 + ind * ge * att + (1 - att) * 1.5 * s * s, att };
+  return { cl, clf, cd: cd0 + ind * ge * att + (1 - att) * 1.5 * s * s, att, clv: att * vortex + (1 - att) * 1.5 * s * c };
 }
 
 export class Flight {
@@ -80,8 +80,8 @@ export class Flight {
       const c = coeff(sn, s.ar, flap * Math.max(0, fwd), s.cd0, ge), q = .5 * RHO * V2 * s.area;
       lift.copy(s.n).addScaledVector(vr, sn / V);
       const L = lift.length(); if (L > 1e-5) lift.multiplyScalar(1 / L);
-      // centro di pressione: 25% della corda in volo, 50% in stallo
-      r.copy(s.pos); r.z += -.25 * s.chord * c.att * fwd;
+      // centro di pressione: 25% della corda per la portanza lineare, 50% per vortici di bordo e stallo
+      r.copy(s.pos); r.z += -.25 * s.chord * fwd * (Math.abs(c.cl) > 1e-6 ? 1 - c.clv / c.cl : 1);
       f.copy(lift).multiplyScalar(q * c.cl).addScaledVector(vr, -q * c.cd / V);
       fb.add(f); tb.add(t.crossVectors(r, f));
       if (c.clf) { r.copy(s.pos); r.z -= .064 * s.chord; f.copy(lift).multiplyScalar(q * c.clf); fb.add(f); tb.add(t.crossVectors(r, f)); }

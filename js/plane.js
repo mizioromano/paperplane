@@ -14,7 +14,7 @@ export class PaperPlane {
     this.shadow = new THREE.Mesh(shapeOf(type).sil, this.sm); this.shadow.matrixAutoUpdate = false; this.shadow.renderOrder = 1; this.shadow.frustumCulled = false; if (this.blob) scene.add(this.shadow);
     this.prev = new V(); this.start = new V(); this.time = 0; this.rest = 0; this.touch = 0; this.acc = 0; this.max = 0;
     // ogni foglio è piegato a mano: nessuno è perfettamente simmetrico
-    this.skew = (Math.random() - .5) * .022; this.gust = Math.random() * 100;
+    this.skew = (Math.random() - .5) * .014; this.gust = Math.random() * 100;
   }
   dispose() {
     this.scene.remove(this.model, this.shadow); this.sm.dispose();

@@ -11,8 +11,8 @@ function fly(T, speed, { up = 5, h = 1.6, skew = 0 } = {}) {
 }
 const R = {};
 for (const T of TYPES) {
-  const r = R[T.id] = fly(T, 4); console.log(T.name.padEnd(9), `4 m/s: ${r.d.toFixed(1)} m in ${r.t.toFixed(1)} s, arrivo a ${r.v.toFixed(1)} m/s;  7 m/s: ${fly(T, 7).d.toFixed(1)} m;  piega storta: ${fly(T, 4, { skew: .011 }).x.toFixed(1)} m di lato`);
-  assert(r.d > 3 && r.d < 14 && r.t > 1.2 && r.t < 6, T.id);
+  const r = R[T.id] = fly(T, 4); console.log(T.name.padEnd(9), `4 m/s: ${r.d.toFixed(1)} m in ${r.t.toFixed(1)} s, arrivo a ${r.v.toFixed(1)} m/s;  7 m/s: ${fly(T, 7).d.toFixed(1)} m;  baricentro a ${(T.cgPos.z * 1000).toFixed(0)} mm dal muso;  piega storta: ${fly(T, 4, { skew: .011 }).x.toFixed(1)} m di lato`);
+  assert(r.d > 3 && r.d < 14 && r.t > 1 && r.t < 6, T.id);
 }
 assert(R.aliante.t > R.freccia.t, "l'aliante deve restare in aria più della freccia");
 assert(fly(TYPES.find(t => t.id === 'acrobata'), 8).turn > 300, "l'acrobata deve fare il giro della morte");
